@@ -5,7 +5,7 @@
 # Usage:
 #   1. Copy this file to /data/campus-login/login.sh
 #   2. Copy router-config.example to /data/campus-login/config and fill credentials
-#   3. Add cron: */1 * * * * /data/campus-login/login.sh >/dev/null 2>&1
+#   3. Install run-router-login.sh as run.sh and schedule it from cron (see README).
 #
 # Security:
 #   - Password is read from config but never written to the log.
@@ -36,8 +36,14 @@ log() { echo "[$(date '+%F %T')] $*" >> "$LOG"; }
 trim_log() {
   if [ -f "$LOG" ]; then
     size=$(wc -c < "$LOG" 2>/dev/null || echo 0)
-    if [ "$size" -gt "${MAX_LOG_BYTES:-60000}" ]; then
-      tail -c "${KEEP_LOG_BYTES:-40000}" "$LOG" > "$LOG.tmp" 2>/dev/null && mv "$LOG.tmp" "$LOG"
+    if [ "$size" -gt "${MAX_LOG_BYTES:-524288}" ]; then
+      backup="${LOG_BACKUPS:-3}"
+      while [ "$backup" -gt 1 ]; do
+        previous=$((backup - 1))
+        [ ! -f "$LOG.$previous" ] || mv -f "$LOG.$previous" "$LOG.$backup"
+        backup="$previous"
+      done
+      mv -f "$LOG" "$LOG.1"
     fi
   fi
 }
@@ -67,7 +73,7 @@ log_file_head() {
   lines="$3"
   log "$label:"
   if [ -s "$file" ]; then
-    sed 's/\r$//' "$file" 2>/dev/null | head -"$lines" | while IFS= read -r line; do
+    sed 's/\r$//' "$file" 2>/dev/null | head -"$lines" | while IFS= read -r line || [ -n "$line" ]; do
       [ -n "$line" ] && log "  $line"
     done
   else
@@ -76,7 +82,9 @@ log_file_head() {
 }
 
 trim_log
-log "---- campus-login start drcom-jsonp ----"
+UPTIME_SECONDS=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo unknown)
+BOOT_ID=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null || echo unknown)
+log "---- campus-login start drcom-jsonp uptime=${UPTIME_SECONDS}s boot_id=$BOOT_ID ----"
 
 if online_check; then
   log "already online, skip login"

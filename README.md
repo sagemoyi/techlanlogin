@@ -119,6 +119,7 @@ isp = @cmcc
 ├── router/
 │   ├── README.md
 │   ├── drcom-router-login.sh
+│   ├── run-router-login.sh
 │   └── router-config.example
 └── README.md
 ```
@@ -127,7 +128,17 @@ isp = @cmcc
 
 - 不要提交 `config.ini`、`/data/campus-login/config`、HAR 抓包或日志。
 - HAR / Copy as cURL 里通常包含账号密码，分享前必须脱敏。
-- 日志不会记录密码，但会记录 portal 返回摘要，公开日志前仍建议检查。
+- 脚本不主动记录密码，但日志会记录 portal 返回摘要和错误信息，公开日志前必须检查并脱敏。
+
+## 分享给同学
+
+- 推荐直接分享 GitHub 仓库链接或 GitHub 下载的源码 ZIP。不要把本地运行目录直接打包，其中可能包含真实配置和日志；`.gitignore` 只影响 Git，不会过滤手动打包的文件。
+- 每位同学从配置模板创建自己的配置，填写本人账号密码。配置以明文保存在本机，不要共用账号或发送已填好的配置。
+- 同一宿舍楼也可能使用不同运营商、认证入口或设备绑定。先手动登录确认账号可用，再核对 `url`、`login_base`、`isp` 和 `account_prefix`；脚本仅适用于相应的 Dr.COM / EPortal 接口。
+- 优先使用 Windows 版试运行，成功后再配置自启动。路由器版需要设备具备相应的 shell、curl 和 cron 环境，复制 shell 脚本及配置时保留 LF 换行。
+- 当前模板使用 HTTP，并通过 GET 请求提交认证参数。日志、抓包和错误信息可能包含个人信息或认证参数；求助时先脱敏，不要公开完整请求 URL，也不要在其他网站复用校园网密码。
+- 使用本人获准使用的校园网账号，并遵守学校关于路由器、设备数和自动登录的规定。失败时先检查配置和日志，避免重复增加定时任务或高频重试。
+- 项目采用 MIT 许可证，转发源码时保留 `LICENSE`。
 
 ## License
 
